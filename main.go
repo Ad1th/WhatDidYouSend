@@ -61,17 +61,33 @@ func inspectRequest(w http.ResponseWriter, r *http.Request) {
 func parseRequest(r *http.Request) *Request {
 	bodyBytes, _ := io.ReadAll(r.Body)
 
+	// Extract just the IP address (remove port)
+	ip := r.RemoteAddr
+	if idx := lastIndexByte(ip, ':'); idx != -1 {
+		ip = ip[:idx]
+	}
+
 	return &Request{
 		Timestamp:   time.Now().Format("2006-01-02 15:04:05"),
 		Method:      r.Method,
 		Path:        r.URL.Path,
-		IP:          r.RemoteAddr,
+		IP:          ip,
 		QueryParams: r.URL.Query(),
 		Headers:     r.Header,
 		Cookies:     r.Cookies(),
 		ContentType: r.Header.Get("Content-Type"),
 		Body:        string(bodyBytes),
 	}
+}
+
+// lastIndexByte finds the last occurrence of a byte in a string
+func lastIndexByte(s string, b byte) int {
+	for i := len(s) - 1; i >= 0; i-- {
+		if s[i] == b {
+			return i
+		}
+	}
+	return -1
 }
 
 // printRequest prints the request details in a formatted way
